@@ -156,10 +156,14 @@ export const AthleteEnrollmentModal: React.FC<AthleteEnrollmentModalProps> = ({
     }
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(generateWhatsAppMessage());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(generateWhatsAppMessage());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+    } catch {
+      setCopied(false);
+    }
   };
 
   return (

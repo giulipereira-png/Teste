@@ -47,3 +47,34 @@ export const isValidDocumentMimeType = (fileType: string): boolean => {
 };
 
 export const MAX_DOCUMENT_FILE_SIZE_BYTES = 3 * 1024 * 1024; // 3 MB limit for security and memory stability
+
+export const escapeHtml = (input: string): string => {
+  if (!input || typeof input !== 'string') return '';
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
+export const normalizeSafeExternalUrl = (rawUrl?: string): string | null => {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  // Reject unsafe schemes explicitly
+  if (/^(javascript|data|vbscript):/i.test(trimmed)) return null;
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+

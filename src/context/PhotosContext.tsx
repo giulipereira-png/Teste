@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { db, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, getDocs, handleFirestoreError, OperationType, cleanFirestoreData } from '../lib/firebase';
 import { AdminUser } from '../types';
 import { INITIAL_ADMIN_USERS } from '../data/initialCommunityData';
@@ -262,6 +262,8 @@ export const PhotosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   });
   const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const openAdminModal = useCallback(() => setAdminModalOpen(true), []);
+  const closeAdminModal = useCallback(() => setAdminModalOpen(false), []);
 
   // Subscribe to real-time updates from Firestore collections `site_photos` and `gallery`
   useEffect(() => {
@@ -423,8 +425,8 @@ export const PhotosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         const list: AdminUser[] = [];
         snapshot.forEach((docSnap) => {
-          const data = docSnap.data() as AdminUser;
-          if (data && data.name) {
+          const data = docSnap.data() as AdminUser & { isDeleted?: boolean };
+          if (data && data.name && !data.isDeleted) {
             list.push({
               ...data,
               id: docSnap.id,
@@ -515,8 +517,8 @@ export const PhotosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const snapshot = await getDocs(collection(db, 'admin_users'));
       const freshList: AdminUser[] = [];
       snapshot.forEach((docSnap) => {
-        const d = docSnap.data() as AdminUser;
-        if (d && d.name) {
+        const d = docSnap.data() as AdminUser & { isDeleted?: boolean };
+        if (d && d.name && !d.isDeleted) {
           freshList.push({ ...d, id: docSnap.id });
         }
       });
@@ -718,10 +720,16 @@ export const PhotosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const deleteAdminUser = async (id: string): Promise<boolean> => {
     try {
       if (adminUsers.length <= 1) {
-        alert('Não é permitido excluir o único administrador do sistema.');
         return false;
       }
-      await deleteDoc(doc(db, 'admin_users', id));
+      const target = adminUsers.find((a) => a.id === id);
+      // Soft-archive in Firestore so admin_users keeps `allow delete: if false` rule protection
+      await updateDoc(doc(db, 'admin_users', id), {
+        name: target?.name || 'Usuário Removido',
+        isActive: false,
+        isDeleted: true,
+        deletedAt: new Date().toISOString(),
+      });
       setAdminUsers((prev) => {
         const updated = prev.filter((a) => a.id !== id);
         try {
@@ -731,7 +739,8 @@ export const PhotosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
       return true;
     } catch (err) {
-      console.error('Error deleting admin user:', err);
+      console.error('Error removing admin user:', err);
+      handleFirestoreError(err, OperationType.UPDATE, `admin_users/${id}`);
       return false;
     }
   };
@@ -892,9 +901,8 @@ export const PhotosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return true;
     } catch (err) {
       console.error('Error deleting photo from gallery Firestore:', err);
-      // Still remove from local state to ensure UI responsiveness
-      setGalleryPhotos((prev) => prev.filter((p) => p.id !== photoId));
-      return true;
+      handleFirestoreError(err, OperationType.DELETE, `gallery/${photoId}`);
+      return false;
     }
   };
 
@@ -913,8 +921,8 @@ export const PhotosProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isFirebaseConnected,
         isAdminAuthenticated,
         adminModalOpen,
-        openAdminModal: () => setAdminModalOpen(true),
-        closeAdminModal: () => setAdminModalOpen(false),
+        openAdminModal,
+        closeAdminModal,
         loginAdmin,
         logoutAdmin,
         savePhotoToDatabase,

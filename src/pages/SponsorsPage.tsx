@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useCommunity } from '../context/CommunityContext';
 import { SubpageTopBar } from '../components/SubpageTopBar';
+import { normalizeSafeExternalUrl } from '../utils/sanitizer';
 
 interface SponsorsPageProps {
   onBackToHome: () => void;
@@ -154,9 +155,9 @@ export const SponsorsPage: React.FC<SponsorsPageProps> = ({
 
               {/* Card Footer / Action Link */}
               <div className="pt-3 mt-3 border-t border-white/10 flex items-center justify-between text-xs">
-                {item.websiteUrl ? (
+                {normalizeSafeExternalUrl(item.websiteUrl) ? (
                   <a
-                    href={item.websiteUrl}
+                    href={normalizeSafeExternalUrl(item.websiteUrl)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] text-[#d4af37] hover:text-[#f3e5ab] font-bold transition-colors"

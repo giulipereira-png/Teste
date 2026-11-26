@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ShieldCheck, Lock, ArrowLeft, Waves, Activity } from 'lucide-react';
 import { usePhotos } from '../context/PhotosContext';
 import { Logo } from '../components/Logo';
@@ -12,10 +12,13 @@ interface AdminPageProps {
 export const AdminPage: React.FC<AdminPageProps> = ({ onBackToHome }) => {
   const { openAdminModal, isAdminAuthenticated, currentAdminProfile } = usePhotos();
   const [diagnosticOpen, setDiagnosticOpen] = useState(false);
+  const hasAutoOpenedRef = useRef(false);
 
   useEffect(() => {
-    // Open admin portal modal immediately on page load
-    openAdminModal();
+    if (!hasAutoOpenedRef.current) {
+      hasAutoOpenedRef.current = true;
+      openAdminModal();
+    }
   }, [openAdminModal]);
 
   const handleBack = () => {

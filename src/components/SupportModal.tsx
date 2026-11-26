@@ -116,10 +116,14 @@ export const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose }) =
     }
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(generateEmailBody());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(generateEmailBody());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+    } catch {
+      setCopied(false);
+    }
   };
 
   return (

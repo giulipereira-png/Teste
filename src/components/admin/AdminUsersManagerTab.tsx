@@ -157,27 +157,31 @@ export const AdminUsersManagerTab: React.FC = () => {
   };
 
   const handleToggleStatus = async (admin: AdminUser) => {
+    setAdminError('');
     if (admin.email === 'giuli.pereira@gmail.com' || admin.role === 'Super Admin') {
-      alert('O perfil de Administrador Geral principal não pode ser desativado.');
+      setAdminError('O perfil de Administrador Geral principal não pode ser desativado.');
       return;
     }
     if (admin.isActive && adminUsers.filter((a) => a.isActive).length <= 1) {
-      alert('Não é possível desativar o único usuário ativo do sistema.');
+      setAdminError('Não é possível desativar o único usuário ativo do sistema.');
       return;
     }
     await updateAdminUser(admin.id, { isActive: !admin.isActive });
   };
 
   const handleDeleteAdmin = async (admin: AdminUser) => {
+    setAdminError('');
     if (admin.email === 'giuli.pereira@gmail.com' || admin.role === 'Super Admin') {
-      alert('O perfil de Administrador Geral principal (giuli.pereira@gmail.com) é protegido e não pode ser excluído.');
+      setAdminError('O perfil de Administrador Geral principal (giuli.pereira@gmail.com) é protegido e não pode ser excluído.');
       return;
     }
-    if (confirm(`Tem certeza que deseja remover o acesso de ${admin.name} (${admin.email})?`)) {
+    if (window.confirm(`Tem certeza que deseja remover o acesso de ${admin.name} (${admin.email})?`)) {
       const ok = await deleteAdminUser(admin.id);
       if (ok) {
         setAdminSuccess(`Perfil de ${admin.name} removido com sucesso.`);
         setTimeout(() => setAdminSuccess(''), 4000);
+      } else {
+        setAdminError('Não foi possível remover o perfil na nuvem. Verifique sua conexão e tente novamente.');
       }
     }
   };

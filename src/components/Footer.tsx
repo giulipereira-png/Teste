@@ -4,7 +4,6 @@ import {
   Phone, 
   Mail, 
   Instagram, 
-  Facebook, 
   ShieldCheck,
   ChevronUp,
   Lock
@@ -79,19 +78,10 @@ export const Footer: React.FC<FooterProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram da ACEDEP (@acedepnatacao)"
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-[#d4af37] hover:text-[#060e1c] text-slate-200 transition-colors border border-white/10 text-xs font-medium"
+                className="group inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-[#d4af37] hover:text-[#060e1c] text-slate-200 transition-colors border border-white/10 text-xs font-medium"
               >
-                <Instagram className="w-4 h-4 text-[#d4af37] group-hover:text-[#060e1c]" />
+                <Instagram className="w-4 h-4 text-[#d4af37] group-hover:text-[#060e1c] transition-colors" />
                 <span>@acedepnatacao</span>
-              </a>
-              <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook da ACEDEP"
-                className="p-2.5 rounded-lg bg-white/5 hover:bg-[#d4af37] hover:text-[#060e1c] text-slate-300 transition-colors border border-white/10"
-              >
-                <Facebook className="w-4 h-4" />
               </a>
             </div>
           </div>

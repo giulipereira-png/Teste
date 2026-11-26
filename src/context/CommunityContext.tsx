@@ -872,17 +872,7 @@ export const CommunityProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch (e) {
       console.error('Error saving athlete to Firestore:', e);
       handleFirestoreError(e, OperationType.WRITE, `athletes/${sanitized.id}`);
-      setAthletes((prev) => {
-        const index = prev.findIndex((a) => a.id === sanitized.id);
-        const updated = index >= 0
-          ? prev.map((a, idx) => (idx === index ? sanitized : a))
-          : [sanitized, ...prev];
-        try {
-          localStorage.setItem('acedep_cached_athletes', JSON.stringify(sanitizeAthletesForCache(updated)));
-        } catch {}
-        return updated;
-      });
-      return true;
+      return false;
     }
   };
 

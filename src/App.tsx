@@ -58,23 +58,25 @@ const SecuritySessionWatcher: React.FC = () => {
 
 export type AppPage = 'home' | 'sobre' | 'equipe' | 'calendario' | 'galeria' | 'faq' | 'comunidade' | 'apoiadores' | 'admin';
 
+const resolvePageFromLocation = (): AppPage => {
+  if (typeof window === 'undefined') return 'home';
+  const path = window.location.pathname.toLowerCase().replace(/^\//, '').replace(/\/$/, '');
+  const hash = window.location.hash.toLowerCase().replace(/^#/, '');
+  if (path === 'admin' || path === 'painel' || path === 'gestao' || hash === 'admin' || hash === 'painel') {
+    return 'admin';
+  }
+  if (path === 'sobre' || path === 'sobre-nos' || hash === 'sobre' || hash === 'sobre-nos') return 'sobre';
+  if (path === 'equipe' || hash === 'equipe') return 'equipe';
+  if (path === 'calendario' || hash === 'calendario') return 'calendario';
+  if (path === 'galeria' || hash === 'galeria') return 'galeria';
+  if (path === 'faq' || hash === 'faq') return 'faq';
+  if (path === 'comunidade' || hash === 'comunidade') return 'comunidade';
+  if (path === 'apoiadores' || path === 'parceiros' || path === 'patrocinadores' || hash === 'apoiadores' || hash === 'parceiros') return 'apoiadores';
+  return 'home';
+};
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<AppPage>(() => {
-    if (typeof window === 'undefined') return 'home';
-    const path = window.location.pathname.toLowerCase().replace(/^\//, '').replace(/\/$/, '');
-    const hash = window.location.hash.toLowerCase().replace(/^#/, '');
-    if (path === 'admin' || path === 'painel' || path === 'gestao' || hash === 'admin' || hash === 'painel') {
-      return 'admin';
-    }
-    if (path === 'sobre' || path === 'sobre-nos' || hash === 'sobre' || hash === 'sobre-nos') return 'sobre';
-    if (path === 'equipe' || hash === 'equipe') return 'equipe';
-    if (path === 'calendario' || hash === 'calendario') return 'calendario';
-    if (path === 'galeria' || hash === 'galeria') return 'galeria';
-    if (path === 'faq' || hash === 'faq') return 'faq';
-    if (path === 'comunidade' || hash === 'comunidade') return 'comunidade';
-    if (path === 'apoiadores' || path === 'parceiros' || path === 'patrocinadores' || hash === 'apoiadores' || hash === 'parceiros') return 'apoiadores';
-    return 'home';
-  });
+  const [currentPage, setCurrentPage] = useState<AppPage>(resolvePageFromLocation);
 
   // Action Modals
   const [supportModalOpen, setSupportModalOpen] = useState(false);
@@ -83,9 +85,25 @@ export default function App() {
   const [memberPortalOpen, setMemberPortalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  React.useEffect(() => {
+    const handlePopState = () => {
+      setMobileMenuOpen(false);
+      setCurrentPage(resolvePageFromLocation());
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const handleNavigateToPage = (page: AppPage) => {
     setMobileMenuOpen(false);
     setCurrentPage(page);
+    try {
+      const targetPath = page === 'home' ? '/' : `/${page}`;
+      if (window.location.pathname !== targetPath || window.location.hash) {
+        window.history.pushState({ page }, '', targetPath);
+      }
+    } catch {}
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 

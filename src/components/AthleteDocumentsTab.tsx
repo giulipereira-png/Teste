@@ -29,6 +29,7 @@ import { useCommunity } from '../context/CommunityContext';
 import { downloadAthleteDocument, formatFileSize, getInitialSampleDocuments } from '../utils/documentHelpers';
 import { uploadDocumentToGoogleDrive } from '../services/driveService';
 import { sanitizeFileName, sanitizeText, isValidDocumentMimeType } from '../utils/sanitizer';
+import { optimizeImage } from '../lib/imageOptimizer';
 
 const CATEGORIES: DocumentCategory[] = [
   'Laudo Médico / Neurológico (S14)',
@@ -103,7 +104,13 @@ export const AthleteDocumentsTab: React.FC<AthleteDocumentsTabProps> = ({
       return;
     }
 
-    // Check size (max 5MB limit for cloud performance and security)
+    const isImageFile = file.type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp'].includes(fileExtension);
+
+    // Check size: PDFs cannot be compressed in-browser and must fit inside Firestore's 1MB doc limit
+    if (!isImageFile && file.size > 650 * 1024) {
+      setUploadError('PDF muito grande para armazenamento direto na nuvem (limite máximo: 650 KB). Comprima o PDF ou envie uma foto/imagem nítida do documento.');
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       setUploadError('O arquivo selecionado é maior que o limite de segurança de 5 MB.');
       return;
@@ -122,11 +129,25 @@ export const AthleteDocumentsTab: React.FC<AthleteDocumentsTabProps> = ({
     }
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const result = event.target?.result as string;
-      if (result) {
-        setUploadedFileUrl(result);
+      if (!result) return;
+      if (isImageFile) {
+        try {
+          const compressed = await optimizeImage(result, {
+            maxWidth: 1400,
+            maxHeight: 1400,
+            quality: 0.72,
+            maxSizeBytes: 240 * 1024,
+          });
+          setUploadedFileUrl(compressed);
+          setUploadedFileSize(formatFileSize(Math.round((compressed.length * 3) / 4)));
+          return;
+        } catch {
+          // fallback to original if image optimization fails
+        }
       }
+      setUploadedFileUrl(result);
     };
     reader.readAsDataURL(file);
   };
@@ -182,7 +203,7 @@ export const AthleteDocumentsTab: React.FC<AthleteDocumentsTabProps> = ({
       driveFileId: driveInfo?.fileId,
       driveViewLink: driveInfo?.webViewLink,
       driveFolderLink: driveInfo?.folderLink,
-      syncedToDrive: driveInfo?.success ?? true,
+      syncedToDrive: isStaff ? Boolean(driveInfo?.success) : false,
     };
 
     const updatedDocuments = [newDocItem, ...documents];
@@ -190,6 +211,16 @@ export const AthleteDocumentsTab: React.FC<AthleteDocumentsTabProps> = ({
       ...athlete,
       documents: updatedDocuments,
     };
+
+    // Guard against Firestore's 1 MiB document size limit before writing
+    try {
+      const estimatedBytes = new Blob([JSON.stringify(updatedAthlete)]).size;
+      if (estimatedBytes > 930 * 1024) {
+        setIsSubmitting(false);
+        setUploadError('A pasta de documentos deste atleta atingiu o limite de armazenamento da nuvem (1 MB). Remova documentos antigos ou envie um arquivo menor.');
+        return;
+      }
+    } catch {}
 
     const saved = await saveAthleteRecord(updatedAthlete);
     setIsSubmitting(false);

@@ -1,5 +1,6 @@
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { auth, db, doc, setDoc } from '../lib/firebase';
+import { escapeHtml, normalizeSafeExternalUrl } from '../utils/sanitizer';
 
 // Dedicated Google Workspace OAuth Provider for Gmail
 const provider = new GoogleAuthProvider();
@@ -315,8 +316,8 @@ export function buildAcedepEmailHtml(params: {
         <table style="width: 100%; border-collapse: collapse; font-family: sans-serif; font-size: 13px;">
           ${params.fields.map((f) => `
             <tr>
-              <td style="padding: 6px 0; color: #d4af37; font-weight: bold; width: 35%; vertical-align: top;">${f.label}:</td>
-              <td style="padding: 6px 0; color: #ffffff; width: 65%;">${f.value}</td>
+              <td style="padding: 6px 0; color: #d4af37; font-weight: bold; width: 35%; vertical-align: top;">${escapeHtml(f.label)}:</td>
+              <td style="padding: 6px 0; color: #ffffff; width: 65%;">${escapeHtml(f.value)}</td>
             </tr>
           `).join('')}
         </table>
@@ -325,14 +326,15 @@ export function buildAcedepEmailHtml(params: {
     : '';
 
   const paragraphsHtml = params.paragraphs
-    .map((p) => `<p style="margin: 12px 0; color: #e2e8f0; font-size: 14px; line-height: 1.6;">${p}</p>`)
+    .map((p) => `<p style="margin: 12px 0; color: #e2e8f0; font-size: 14px; line-height: 1.6;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`)
     .join('');
 
-  const actionButtonHtml = params.actionUrl && params.actionText
+  const safeActionUrl = normalizeSafeExternalUrl(params.actionUrl);
+  const actionButtonHtml = safeActionUrl && params.actionText
     ? `
       <div style="text-align: center; margin: 28px 0;">
-        <a href="${params.actionUrl}" style="background-color: #d4af37; color: #060e1c; font-weight: bold; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 14px; display: inline-block;">
-          ${params.actionText}
+        <a href="${escapeHtml(safeActionUrl)}" style="background-color: #d4af37; color: #060e1c; font-weight: bold; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 14px; display: inline-block;">
+          ${escapeHtml(params.actionText)}
         </a>
       </div>
     `
@@ -343,7 +345,7 @@ export function buildAcedepEmailHtml(params: {
     <html lang="pt-BR">
     <head>
       <meta charset="utf-8">
-      <title>${params.title}</title>
+      <title>${escapeHtml(params.title)}</title>
     </head>
     <body style="margin: 0; padding: 0; background-color: #060e1c; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
       <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #060e1c; padding: 30px 15px;">
@@ -358,7 +360,7 @@ export function buildAcedepEmailHtml(params: {
                     <tr>
                       <td>
                         <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #d4af37; font-weight: bold; display: block; margin-bottom: 4px;">
-                          ${params.badge}
+                          ${escapeHtml(params.badge)}
                         </span>
                         <h1 style="margin: 0; font-size: 20px; color: #ffffff; font-weight: 800;">
                           ACEDEP · Natação Paralímpica Paulista
@@ -373,7 +375,7 @@ export function buildAcedepEmailHtml(params: {
               <tr>
                 <td style="padding: 30px 30px 20px 30px;">
                   <h2 style="margin: 0 0 16px 0; font-size: 18px; color: #ffffff; font-weight: 700;">
-                    ${params.headline}
+                    ${escapeHtml(params.headline)}
                   </h2>
                   ${paragraphsHtml}
                   ${fieldsHtml}
